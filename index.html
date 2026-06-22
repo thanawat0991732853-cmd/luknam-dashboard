@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>แดชบอร์ดลูกน้ำยุงลาย · รพ.สต.บ้านหินฮาว</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary: #0F5C8A;
+  --primary-light: #E6F2FA;
+  --teal: #0A7A60;
+  --teal-light: #E0F4EF;
+  --amber: #B8690A;
+  --amber-light: #FEF3DC;
+  --red: #B5291C;
+  --red-light: #FCECEA;
+  --green: #1A6E37;
+  --green-light: #E4F5EC;
+  --bg: #F0F4F8;
+  --surface: #FFFFFF;
+  --text: #111827;
+  --muted: #6B7280;
+  --border: rgba(0,0,0,0.08);
+  --shadow: 0 1px 3px rgba(0,0,0,0.07), 0 6px 20px rgba(0,0,0,0.04);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Sarabun', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.6; }
+
+/* ── HEADER ── */
+.header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 1.5rem;
+  height: 60px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 100;
+  box-shadow: 0 1px 0 var(--border);
+}
+.logo { display: flex; align-items: center; gap: 10px; }
+.logo-icon { width: 34px; height: 34px; background: linear-gradient(135deg, #0F5C8A, #0A7A60); border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 17px; }
+.logo-name { font-size: 14px; font-weight: 700; color: var(--text); }
+.logo-sub { font-size: 11px; color: var(--muted); }
+.header-right { display: flex; align-items: center; gap: 8px; }
+.status-pill { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; padding: 4px 12px; border-radius: 20px; }
+.status-loading { background: var(--amber-light); color: var(--amber); }
+.status-ok { background: var(--green-light); color: var(--green); }
+.status-err { background: var(--red-light); color: var(--red); }
+.dot { width: 7px; height: 7px; border-radius: 50%; }
+.dot-loading { background: var(--amber); animation: blink 1s infinite; }
+.dot-ok { background: var(--green); }
+.dot-err { background: var(--red); }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.25} }
+.btn-refresh { background: none; border: 1px solid var(--border); border-radius: 20px; padding: 4px 13px; font-family: 'Sarabun', sans-serif; font-size: 12px; color: var(--muted); cursor: pointer; transition: .15s; }
+.btn-refresh:hover { background: var(--primary-light); color: var(--primary); border-color: var(--primary); }
+
+/* ── HERO ── */
+.hero {
+  background: linear-gradient(135deg, #0A2A42 0%, #0A3D2E 100%);
+  color: white; padding: 2.25rem 1.5rem 2rem;
+  position: relative; overflow: hidden;
+}
+.hero::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 80% 50%, rgba(14,138,110,0.18) 0%, transparent 60%);
+  pointer-events: none;
+}
+.hero-inner { max-width: 1120px; margin: 0 auto; position: relative; z-index: 1; }
+.hero-eyebrow { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.45); margin-bottom: 6px; }
+.hero-title { font-family: 'IBM Plex Sans Thai', sans-serif; font-size: 26px; font-weight: 700; line-height: 1.25; margin-bottom: 4px; }
+.hero-desc { font-size: 13px; color: rgba(255,255,255,.5); margin-bottom: 1.75rem; }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.kpi-card {
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 12px; padding: 14px 16px;
+  backdrop-filter: blur(6px);
+}
+.kpi-label { font-size: 11px; color: rgba(255,255,255,.5); margin-bottom: 4px; }
+.kpi-value { font-size: 28px; font-weight: 700; line-height: 1; }
+.kpi-value.warn { color: #FBBD23; }
+.kpi-value.danger { color: #F87171; }
+.kpi-foot { font-size: 11px; color: rgba(255,255,255,.38); margin-top: 4px; }
+
+/* ── MAIN CONTENT ── */
+.main { max-width: 1120px; margin: 0 auto; padding: 1.5rem; display: grid; gap: 1.25rem; }
+.row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+
+/* ── CARD ── */
+.card { background: var(--surface); border-radius: 14px; box-shadow: var(--shadow); padding: 1.25rem 1.5rem; border: 1px solid var(--border); }
+.card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
+.card-title { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; }
+.tag { font-size: 11px; font-weight: 600; padding: 2px 10px; border-radius: 20px; }
+.tag-blue { background: var(--primary-light); color: var(--primary); }
+.tag-teal { background: var(--teal-light); color: var(--teal); }
+.tag-amber { background: var(--amber-light); color: var(--amber); }
+
+/* ── CHART ── */
+.chart-wrap { position: relative; width: 100%; }
+.legend-row { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+.legend-item { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); }
+.legend-dot { width: 10px; height: 10px; border-radius: 2px; }
+
+/* ── TABLE ── */
+.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tbl th { text-align: left; padding: 8px 10px; border-bottom: 2px solid var(--border); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); white-space: nowrap; }
+.tbl td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.tbl tr:last-child td { border-bottom: none; }
+.tbl tr:hover td { background: #F8FAFC; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.vil-name { font-weight: 600; font-size: 13px; }
+.vil-sub { font-size: 11px; color: var(--muted); }
+.bar-bg { background: #EEF0F3; border-radius: 4px; height: 5px; margin-top: 4px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 4px; transition: width .6s; }
+
+/* ── BADGE ── */
+.badge { display: inline-flex; align-items: center; gap: 3px; padding: 2px 9px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+.badge-ok  { background: var(--green-light); color: var(--green); }
+.badge-warn{ background: var(--amber-light); color: var(--amber); }
+.badge-danger{ background: var(--red-light); color: var(--red); }
+
+/* ── SITE ITEMS ── */
+.site-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.site-item { background: var(--bg); border-radius: 10px; padding: 11px 13px; display: flex; align-items: center; gap: 10px; }
+.site-icon { width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
+.site-num { font-size: 18px; font-weight: 700; }
+.site-lbl { font-size: 11px; color: var(--muted); }
+.site-sub { font-size: 10px; color: var(--muted); }
+
+/* ── RISK LEGEND ── */
+.risk-legend { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 14px; }
+.risk-chip { font-size: 11px; font-weight: 600; padding: 4px 11px; border-radius: 20px; }
+
+/* ── ROUND PILLS ── */
+.pill-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.pill { padding: 4px 13px; border-radius: 20px; font-size: 12px; font-family: 'Sarabun', sans-serif; border: 1px solid var(--border); color: var(--muted); background: none; cursor: pointer; transition: .15s; }
+.pill.active { background: var(--primary); color: white; border-color: var(--primary); }
+.pill:hover:not(.active) { background: var(--primary-light); color: var(--primary); border-color: var(--primary); }
+
+/* ── LOADING / ERROR ── */
+.center-box { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4rem 2rem; gap: 14px; color: var(--muted); }
+.spinner { width: 34px; height: 34px; border: 3px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.timestamp { font-size: 11px; color: var(--muted); text-align: right; margin-top: 6px; }
+
+/* ── FOOTER ── */
+footer { text-align: center; padding: 1.75rem; font-size: 11px; color: var(--muted); border-top: 1px solid var(--border); background: var(--surface); margin-top: .5rem; }
+
+@media (max-width: 768px) {
+  .kpi-grid { grid-template-columns: 1fr 1fr; }
+  .row-2 { grid-template-columns: 1fr; }
+  .main { padding: 1rem; }
+  .hero { padding: 1.5rem 1rem; }
+  .hero-title { font-size: 20px; }
+  .header { padding: 0 1rem; }
+  .logo-sub { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon">🦟</div>
+    <div>
+      <div class="logo-name">รพ.สต.บ้านหินฮาว</div>
+      <div class="logo-sub">ต.เวียงคำ อ.กุมภวาปี จ.อุดรธานี</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="status-pill status-loading" id="statusPill">
+      <span class="dot dot-loading" id="statusDot"></span>
+      <span id="statusText">กำลังโหลด...</span>
+    </div>
+    <button class="btn-refresh" onclick="loadData()">🔄 รีเฟรช</button>
+  </div>
+</header>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-eyebrow">ข้อมูลเรียลไทม์จาก Google Sheets · อัปเดตอัตโนมัติ</div>
+    <div class="hero-title">รายงานเฝ้าระวังลูกน้ำยุงลาย</div>
+    <div class="hero-desc">รพ.สต.บ้านหินฮาว · ต.เวียงคำ อ.กุมภวาปี จ.อุดรธานี</div>
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">หลังคาเรือนที่สำรวจ</div>
+        <div class="kpi-value" id="kHouses">—</div>
+        <div class="kpi-foot">หลัง · รวมทุกรอบ</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">หลังคาที่พบลูกน้ำ (CI)</div>
+        <div class="kpi-value warn" id="kHFound">—</div>
+        <div class="kpi-foot" id="kCIPct">คิดเป็น — %</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">ภาชนะที่สำรวจ</div>
+        <div class="kpi-value" id="kContainers">—</div>
+        <div class="kpi-foot">ใบ · รวมทุกรอบ</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">ภาชนะที่พบลูกน้ำ (BI)</div>
+        <div class="kpi-value danger" id="kCFound">—</div>
+        <div class="kpi-foot" id="kBIPct">คิดเป็น — %</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main" id="mainContent">
+  <div class="center-box" id="loadingState">
+    <div class="spinner"></div>
+    <div>กำลังดึงข้อมูลจาก Google Sheets...</div>
+  </div>
+</div>
+
+<footer>ระบบเฝ้าระวังลูกน้ำยุงลาย · โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านหินฮาว · ต.เวียงคำ อ.กุมภวาปี จ.อุดรธานี</footer>
+
+<script>
+// ── CONFIG ──
+const SHEET_ID = '1Tsg1gyaDz4QZs5QE4m3eUsF7xYJ9iKTH0xwk0jdHLnQ';
+const AUTO_REFRESH_MS = 5 * 60 * 1000;
+
+let charts = {};
+let currentRound = null;
+
+// ── HELPERS ──
+function toNum(v) {
+  if (v == null || v === '') return 0;
+  const n = parseFloat(String(v).trim().replace(/[^\d.]/g, ''));
+  return isNaN(n) ? 0 : n;
+}
+
+function extractRound(s) {
+  const m = String(s || '').match(/(\d+)/);
+  return m ? parseInt(m[1]) : null;
+}
+
+function shortVil(s) {
+  const m = String(s || '').match(/บ้าน(.+)/);
+  return m ? 'บ้าน' + m[1].trim() : s;
+}
+
+function mooVil(s) {
+  const m = String(s || '').match(/(ม\.?\s*\d+)/);
+  return m ? m[1].replace(/\s/, '') : '';
+}
+
+function ciColor(v) { return v > 30 ? '#B5291C' : v > 10 ? '#B8690A' : '#1A6E37'; }
+
+function badge(ci) {
+  if (ci <= 10) return '<span class="badge badge-ok">✓ ปลอดภัย</span>';
+  if (ci <= 30) return '<span class="badge badge-warn">⚠ เฝ้าระวัง</span>';
+  return '<span class="badge badge-danger">✕ เสี่ยงสูง</span>';
+}
+
+function setStatus(state, text) {
+  const pill = document.getElementById('statusPill');
+  const dot = document.getElementById('statusDot');
+  const txt = document.getElementById('statusText');
+  pill.className = 'status-pill status-' + state;
+  dot.className = 'dot dot-' + state;
+  txt.textContent = text;
+}
+
+function destroyChart(key) {
+  if (charts[key]) { charts[key].destroy(); delete charts[key]; }
+}
+
+// ── FETCH FROM GOOGLE SHEETS via gviz/tq ──
+function loadData() {
+  setStatus('loading', 'กำลังโหลด...');
+
+  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&t=${Date.now()}`;
+  const cbName = '_gviz_' + Date.now();
+
+  const old = document.getElementById('_gvizScript');
+  if (old) old.remove();
+
+  window[cbName] = function(resp) {
+    const s = document.getElementById('_gvizScript');
+    if (s) s.remove();
+    delete window[cbName];
+
+    try {
+      // Parse gviz table format
+      const cols = resp.table.cols.map(c => c.label);
+      const rows = resp.table.rows.map(row => {
+        const obj = {};
+        row.c.forEach((cell, i) => {
+          obj[cols[i]] = cell ? (cell.v !== null && cell.v !== undefined ? cell.v : '') : '';
+        });
+        return obj;
+      }).filter(r => r['หมู่บ้านที่ถูกประเมิน'] && r['จำนวนหลังคาเรือนที่สำรวจ'] !== '');
+
+      if (rows.length === 0) throw new Error('ไม่พบข้อมูลในชีต');
+
+      const data = processData(rows);
+      renderDashboard(data);
+      setStatus('ok', `อัปเดตแล้ว · ${rows.length} รายการ`);
+    } catch(err) {
+      console.error(err);
+      setStatus('err', 'โหลดไม่สำเร็จ');
+      showError(err.message);
+    }
+  };
+
+  const script = document.createElement('script');
+  script.id = '_gvizScript';
+  // gviz/tq supports callback param natively
+  script.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json;responseHandler:${cbName}&t=${Date.now()}`;
+  script.onerror = () => {
+    delete window[cbName];
+    setStatus('err', 'โหลดไม่สำเร็จ');
+    showError('เชื่อมต่อ Google Sheets ไม่ได้ — ตรวจสอบว่าชีตเป็น Public');
+  };
+
+  // timeout 15s
+  const timer = setTimeout(() => {
+    if (window[cbName]) {
+      delete window[cbName];
+      setStatus('err', 'หมดเวลา');
+      showError('ไม่ได้รับข้อมูลใน 15 วินาที');
+    }
+  }, 15000);
+
+  const origCb = window[cbName];
+  window[cbName] = function(resp) {
+    clearTimeout(timer);
+    origCb(resp);
+  };
+
+  document.body.appendChild(script);
+}
+
+function showError(msg) {
+  const main = document.getElementById('mainContent');
+  main.innerHTML = `<div class="center-box">
+    <div style="font-size:2rem">⚠️</div>
+    <div style="font-weight:700">ไม่สามารถโหลดข้อมูลได้</div>
+    <div style="font-size:13px;color:var(--muted)">${msg}</div>
+    <button class="btn-refresh" onclick="loadData()" style="margin-top:4px">🔄 ลองใหม่</button>
+  </div>`;
+}
+
+// ── PROCESS ──
+function processData(rows) {
+  rows.forEach(r => {
+    r._houses     = toNum(r['จำนวนหลังคาเรือนที่สำรวจ']);
+    r._hFound     = toNum(r['จำนวนหลังคาเรือนที่พบลูกน้ำ']);
+    r._containers = toNum(r['จำนวนภาชนะที่สำรวจ']);
+    r._cFound     = toNum(r['จำนวนภาชนะที่พบลูกน้ำ']);
+    r._watBan     = toNum(r['จำนวนภาชนะที่สำรวจในวัดบ้าน']);
+    r._watBanF    = toNum(r['จำนวนภาชนะที่พบในวัดบ้าน']);
+    r._watPa      = toNum(r['จำนวนภาชนะที่สำรวจในวัดป่า']);
+    r._watPaF     = toNum(r['จำนวนภาชนะที่พบในวัดป่า']);
+    r._school     = toNum(r['จำนวนภาชนะที่สำรวจในโรงเรียน']);
+    r._schoolF    = toNum(r['จำนวนภาชนะที่พบลูกน้ำในโรงเรียน']);
+    r._cdc        = toNum(r['จำนวนภาชนะที่สำรวจในศูนย์พัฒนาเด็กเล็ก']);
+    r._cdcF       = toNum(r['จำนวนภาชนะที่พบลูกน้ำในศูนย์พัฒนาเด็กเล็ก']);
+    r._round      = extractRound(r['ครั้งที่ประเมิน']);
+    r._village    = shortVil(r['หมู่บ้านที่ถูกประเมิน']);
+    r._moo        = mooVil(r['หมู่บ้านที่ถูกประเมิน']);
+  });
+
+  const tot = {
+    houses: rows.reduce((s,r)=>s+r._houses,0),
+    hFound: rows.reduce((s,r)=>s+r._hFound,0),
+    containers: rows.reduce((s,r)=>s+r._containers,0),
+    cFound: rows.reduce((s,r)=>s+r._cFound,0),
+    watBan: rows.reduce((s,r)=>s+r._watBan,0),
+    watBanF: rows.reduce((s,r)=>s+r._watBanF,0),
+    watPa: rows.reduce((s,r)=>s+r._watPa,0),
+    watPaF: rows.reduce((s,r)=>s+r._watPaF,0),
+    school: rows.reduce((s,r)=>s+r._school,0),
+    schoolF: rows.reduce((s,r)=>s+r._schoolF,0),
+    cdc: rows.reduce((s,r)=>s+r._cdc,0),
+    cdcF: rows.reduce((s,r)=>s+r._cdcF,0),
+  };
+
+  // by round
+  const rMap = {};
+  rows.filter(r=>r._round).forEach(r => {
+    if (!rMap[r._round]) rMap[r._round] = {round:r._round, rows:[]};
+    rMap[r._round].rows.push(r);
+  });
+  const byRound = Object.values(rMap).sort((a,b)=>a.round-b.round).map(g => {
+    const h=g.rows.reduce((s,r)=>s+r._houses,0);
+    const hf=g.rows.reduce((s,r)=>s+r._hFound,0);
+    const c=g.rows.reduce((s,r)=>s+r._containers,0);
+    const cf=g.rows.reduce((s,r)=>s+r._cFound,0);
+    return { round:g.round, label:'รอบ '+g.round, rows:g.rows, h,hf,c,cf,
+      CI: h>0?+(hf/h*100).toFixed(1):0, BI: c>0?+(cf/c*100).toFixed(1):0 };
+  });
+
+  // by village
+  const vMap = {};
+  rows.forEach(r => {
+    const k = r._village;
+    if (!vMap[k]) vMap[k] = {v:k, moo:r._moo, rows:[]};
+    vMap[k].rows.push(r);
+  });
+  const byVillage = Object.values(vMap).map(g => {
+    const h=g.rows.reduce((s,r)=>s+r._houses,0);
+    const hf=g.rows.reduce((s,r)=>s+r._hFound,0);
+    const c=g.rows.reduce((s,r)=>s+r._containers,0);
+    const cf=g.rows.reduce((s,r)=>s+r._cFound,0);
+    return {v:g.v, moo:g.moo, h,hf,c,cf,
+      CI:h>0?+(hf/h*100).toFixed(1):0, BI:c>0?+(cf/c*100).toFixed(1):0};
+  }).sort((a,b)=>b.CI-a.CI);
+
+  return { rows, tot, byRound, byVillage };
+}
+
+// ── RENDER ──
+function renderDashboard({ rows, tot, byRound, byVillage }) {
+  const CI = tot.houses>0 ? (tot.hFound/tot.houses*100).toFixed(1) : '—';
+  const BI = tot.containers>0 ? (tot.cFound/tot.containers*100).toFixed(1) : '—';
+
+  // KPIs
+  document.getElementById('kHouses').textContent = tot.houses.toLocaleString();
+  document.getElementById('kHFound').textContent = tot.hFound.toLocaleString();
+  document.getElementById('kCIPct').textContent = `CI = ${CI}%`;
+  document.getElementById('kContainers').textContent = tot.containers.toLocaleString();
+  document.getElementById('kCFound').textContent = tot.cFound.toLocaleString();
+  document.getElementById('kBIPct').textContent = `BI = ${BI}%`;
+
+  const now = new Date().toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'});
+  const vCnt = byVillage.length;
+  const rCnt = byRound.length;
+
+  const main = document.getElementById('mainContent');
+  main.innerHTML = `
+  <!-- ROW 1: trend + sites -->
+  <div class="row-2">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">แนวโน้ม CI / BI รายรอบ</div>
+        <span class="tag tag-blue">${rCnt} รอบ</span>
+      </div>
+      <div class="legend-row">
+        <div class="legend-item"><span class="legend-dot" style="background:#0F5C8A"></span>CI – ดัชนีบ้าน</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#0A7A60"></span>BI – ดัชนีภาชนะ</div>
+      </div>
+      <div class="chart-wrap" style="height:210px"><canvas id="chartRound"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">ภาชนะแยกตามสถานที่</div>
+        <span class="tag tag-teal">รวมทุกรอบ</span>
+      </div>
+      <div class="site-grid">
+        <div class="site-item">
+          <div class="site-icon" style="background:var(--primary-light)">🏠</div>
+          <div>
+            <div class="site-lbl">บ้านเรือน</div>
+            <div class="site-num">${tot.containers.toLocaleString()}</div>
+            <div class="site-sub">พบลูกน้ำ ${tot.cFound} ใบ</div>
+          </div>
+        </div>
+        <div class="site-item">
+          <div class="site-icon" style="background:var(--amber-light)">⛪</div>
+          <div>
+            <div class="site-lbl">วัดบ้าน</div>
+            <div class="site-num">${tot.watBan.toLocaleString()}</div>
+            <div class="site-sub">พบลูกน้ำ ${tot.watBanF} ใบ</div>
+          </div>
+        </div>
+        <div class="site-item">
+          <div class="site-icon" style="background:var(--teal-light)">🌲</div>
+          <div>
+            <div class="site-lbl">วัดป่า</div>
+            <div class="site-num">${tot.watPa.toLocaleString()}</div>
+            <div class="site-sub">พบลูกน้ำ ${tot.watPaF} ใบ</div>
+          </div>
+        </div>
+        <div class="site-item">
+          <div class="site-icon" style="background:var(--red-light)">🏫</div>
+          <div>
+            <div class="site-lbl">โรงเรียน + ศพด.</div>
+            <div class="site-num">${(tot.school+tot.cdc).toLocaleString()}</div>
+            <div class="site-sub">พบลูกน้ำ ${tot.schoolF+tot.cdcF} ใบ</div>
+          </div>
+        </div>
+      </div>
+      <div class="risk-legend">
+        <span class="risk-chip" style="background:var(--green-light);color:var(--green)">✓ ปลอดภัย CI ≤ 10%</span>
+        <span class="risk-chip" style="background:var(--amber-light);color:var(--amber)">⚠ เฝ้าระวัง 10–30%</span>
+        <span class="risk-chip" style="background:var(--red-light);color:var(--red)">✕ เสี่ยงสูง > 30%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 2: bar charts -->
+  <div class="row-2">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">CI รายหมู่บ้าน</div>
+        <span class="tag tag-blue">${vCnt} หมู่บ้าน</span>
+      </div>
+      <div class="chart-wrap" style="height:${Math.max(200,vCnt*34+50)}px"><canvas id="chartCI"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">BI รายหมู่บ้าน</div>
+        <span class="tag tag-teal">${vCnt} หมู่บ้าน</span>
+      </div>
+      <div class="chart-wrap" style="height:${Math.max(200,vCnt*34+50)}px"><canvas id="chartBI"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ROW 3: village table -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">ตารางรายหมู่บ้าน (รวมทุกรอบ)</div>
+      <span class="tag tag-amber">${vCnt} หมู่บ้าน</span>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="tbl">
+        <thead><tr>
+          <th>หมู่บ้าน</th>
+          <th class="num">หลังคาสำรวจ</th>
+          <th class="num">พบลูกน้ำ (หลัง)</th>
+          <th class="num">ภาชนะสำรวจ</th>
+          <th class="num">ภาชนะพบลูกน้ำ</th>
+          <th class="num">CI (%)</th>
+          <th class="num">BI (%)</th>
+          <th>ระดับ</th>
+        </tr></thead>
+        <tbody id="tblBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ROW 4: round detail -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">รายละเอียดตามรอบประเมิน</div>
+      <span class="tag tag-blue">เลือกรอบ</span>
+    </div>
+    <div class="pill-row" id="roundPills"></div>
+    <div id="roundDetail"></div>
+  </div>
+
+  <div class="timestamp">🕐 อัปเดตล่าสุด: ${now} · รีเฟรชอัตโนมัติทุก 5 นาที</div>
+  `;
+
+  // Fill table
+  const tb = document.getElementById('tblBody');
+  byVillage.forEach(r => {
+    const bw = Math.min(r.CI/70*100,100).toFixed(1);
+    tb.innerHTML += `<tr>
+      <td><div class="vil-name">${r.v}</div><div class="vil-sub">${r.moo}</div></td>
+      <td class="num">${r.h}</td>
+      <td class="num"><b>${r.hf}</b></td>
+      <td class="num">${r.c}</td>
+      <td class="num"><b>${r.cf}</b></td>
+      <td class="num">
+        <b style="color:${ciColor(r.CI)}">${r.CI.toFixed(1)}</b>
+        <div class="bar-bg"><div class="bar-fill" style="width:${bw}%;background:${ciColor(r.CI)}"></div></div>
+      </td>
+      <td class="num">${r.BI.toFixed(1)}</td>
+      <td>${badge(r.CI)}</td>
+    </tr>`;
+  });
+
+  // Charts config
+  const fc = '#6B7280', gc = 'rgba(0,0,0,0.05)';
+
+  // Round line chart
+  destroyChart('round');
+  charts.round = new Chart(document.getElementById('chartRound'), {
+    type: 'line',
+    data: {
+      labels: byRound.map(d=>d.label),
+      datasets: [
+        {label:'CI (%)',data:byRound.map(d=>d.CI),borderColor:'#0F5C8A',backgroundColor:'rgba(15,92,138,0.07)',tension:.35,fill:true,pointBackgroundColor:'#0F5C8A',pointRadius:5,pointHoverRadius:7},
+        {label:'BI (%)',data:byRound.map(d=>d.BI),borderColor:'#0A7A60',backgroundColor:'rgba(10,122,96,0.07)',tension:.35,fill:true,pointBackgroundColor:'#0A7A60',pointRadius:5,pointHoverRadius:7,borderDash:[6,3]},
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c=>c.dataset.label+': '+c.parsed.y.toFixed(1)+'%', afterBody:items=>{const r=byRound[items[0].dataIndex];return['','สำรวจ: '+r.h+' หลัง','พบลูกน้ำ: '+r.hf+' หลัง'];}}}},
+      scales:{ x:{ticks:{color:fc,font:{size:11}},grid:{color:gc}}, y:{min:0,ticks:{color:fc,font:{size:11},callback:v=>v+'%'},grid:{color:gc},title:{display:true,text:'ดัชนี (%)',color:fc,font:{size:11}}} }
+    }
+  });
+
+  const vilCI = [...byVillage].sort((a,b)=>b.CI-a.CI);
+  const vilBI = [...byVillage].sort((a,b)=>b.BI-a.BI);
+
+  destroyChart('ci');
+  charts.ci = new Chart(document.getElementById('chartCI'), {
+    type:'bar',
+    data:{labels:vilCI.map(d=>d.v),datasets:[{label:'CI (%)',data:vilCI.map(d=>d.CI),backgroundColor:vilCI.map(d=>ciColor(d.CI)+'22'),borderColor:vilCI.map(d=>ciColor(d.CI)),borderWidth:1.5,borderRadius:5,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.x.toFixed(1)+'%'}}},scales:{x:{ticks:{color:fc,font:{size:10},callback:v=>v+'%'},grid:{color:gc}},y:{ticks:{color:'#374151',font:{size:11}},grid:{display:false}}}}
+  });
+
+  destroyChart('bi');
+  charts.bi = new Chart(document.getElementById('chartBI'), {
+    type:'bar',
+    data:{labels:vilBI.map(d=>d.v),datasets:[{label:'BI (%)',data:vilBI.map(d=>d.BI),backgroundColor:vilBI.map(d=>ciColor(d.BI)+'22'),borderColor:vilBI.map(d=>ciColor(d.BI)),borderWidth:1.5,borderRadius:5,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.x.toFixed(1)+'%'}}},scales:{x:{ticks:{color:fc,font:{size:10},callback:v=>v+'%'},grid:{color:gc}},y:{ticks:{color:'#374151',font:{size:11}},grid:{display:false}}}}
+  });
+
+  // Round pills
+  const pillsEl = document.getElementById('roundPills');
+  const detailEl = document.getElementById('roundDetail');
+  if (!currentRound && byRound.length > 0) currentRound = byRound[byRound.length-1].round;
+
+  byRound.forEach(r => {
+    const btn = document.createElement('button');
+    btn.className = 'pill' + (r.round===currentRound?' active':'');
+    btn.textContent = r.label;
+    btn.onclick = () => {
+      currentRound = r.round;
+      document.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));
+      btn.classList.add('active');
+      renderRoundDetail(r, detailEl);
+    };
+    pillsEl.appendChild(btn);
+  });
+
+  const active = byRound.find(r=>r.round===currentRound) || byRound[byRound.length-1];
+  if (active) renderRoundDetail(active, detailEl);
+}
+
+function renderRoundDetail(rinfo, el) {
+  const vMap = {};
+  rinfo.rows.forEach(r => {
+    const k = r._village;
+    if (!vMap[k]) vMap[k] = {v:k, moo:r._moo, rows:[]};
+    vMap[k].rows.push(r);
+  });
+  const vils = Object.values(vMap).map(g => {
+    const h=g.rows.reduce((s,r)=>s+r._houses,0);
+    const hf=g.rows.reduce((s,r)=>s+r._hFound,0);
+    const c=g.rows.reduce((s,r)=>s+r._containers,0);
+    const cf=g.rows.reduce((s,r)=>s+r._cFound,0);
+    return {v:g.v,moo:g.moo,h,hf,c,cf,CI:h>0?+(hf/h*100).toFixed(1):0,BI:c>0?+(cf/c*100).toFixed(1):0};
+  }).sort((a,b)=>b.CI-a.CI);
+
+  let html = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px">
+    <div style="background:var(--primary-light);border-radius:10px;padding:12px 14px">
+      <div style="font-size:11px;color:var(--primary);font-weight:700">CI รอบนี้</div>
+      <div style="font-size:24px;font-weight:700;color:var(--primary)">${rinfo.CI.toFixed(1)}<span style="font-size:13px">%</span></div>
+    </div>
+    <div style="background:var(--teal-light);border-radius:10px;padding:12px 14px">
+      <div style="font-size:11px;color:var(--teal);font-weight:700">BI รอบนี้</div>
+      <div style="font-size:24px;font-weight:700;color:var(--teal)">${rinfo.BI.toFixed(1)}<span style="font-size:13px">%</span></div>
+    </div>
+    <div style="background:var(--bg);border-radius:10px;padding:12px 14px">
+      <div style="font-size:11px;color:var(--muted);font-weight:700">รายการ</div>
+      <div style="font-size:24px;font-weight:700;color:var(--text)">${rinfo.rows.length}<span style="font-size:13px"> รายการ</span></div>
+    </div>
+  </div>
+  <table class="tbl"><thead><tr>
+    <th>หมู่บ้าน</th><th class="num">หลังคาสำรวจ</th><th class="num">พบลูกน้ำ</th>
+    <th class="num">CI (%)</th><th class="num">BI (%)</th><th>ระดับ</th>
+  </tr></thead><tbody>`;
+
+  vils.forEach(x => {
+    html += `<tr>
+      <td><div class="vil-name">${x.v}</div><div class="vil-sub">${x.moo}</div></td>
+      <td class="num">${x.h}</td><td class="num"><b>${x.hf}</b></td>
+      <td class="num"><b style="color:${ciColor(x.CI)}">${x.CI.toFixed(1)}</b></td>
+      <td class="num">${x.BI.toFixed(1)}</td>
+      <td>${badge(x.CI)}</td>
+    </tr>`;
+  });
+
+  html += '</tbody></table>';
+  el.innerHTML = html;
+}
+
+// ── START ──
+loadData();
+setInterval(loadData, AUTO_REFRESH_MS);
+</script>
+</body>
+</html>
